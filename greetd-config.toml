@@ -1,7 +1,0 @@
-# /etc/greetd/config.toml for StackGreeter
-[terminal]
-vt = 7
-
-[default_session]
-command = "labwc --config-dir /etc/stackgreeter/labwc --session /usr/bin/stackgreeter"
-user = "_greetd"

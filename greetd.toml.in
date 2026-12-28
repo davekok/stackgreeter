@@ -1,0 +1,9 @@
+# greetd's config while StackGreeter is enabled ("stackgreeterctl enable"):
+# greetd then starts with this file instead of /etc/greetd/config.toml.
+[terminal]
+# the VT of Debian's greetd.service
+vt = 7
+
+[default_session]
+command = "labwc --config-dir /etc/greetd/labwc --session @BINDIR@/stackgreeter"
+user = "_greetd"

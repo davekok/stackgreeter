@@ -44,17 +44,30 @@ in again.
 
 ## Use it with greetd
 
-greetd runs it inside labwc, with a labwc config of its own that starts
-nothing else. In `/etc/greetd/config.toml`:
+Installing StackGreeter does not change the login screen. To make it the
+login screen:
 
-    [default_session]
-    command = "labwc --config-dir /etc/stackgreeter/labwc --session /usr/bin/stackgreeter"
-    user = "_greetd"
+    su -c 'stackgreeterctl enable'
 
-(`/usr/local/bin/stackgreeter` for an install from source; see
-`greetd-config.toml` for the whole file.) Put monitor scaling in
-`/etc/stackgreeter/labwc/autostart` and the keyboard layout, cursor theme or
-GPU in `/etc/stackgreeter/labwc/environment`.
+and to go back to the one in `/etc/greetd/config.toml`:
+
+    su -c 'stackgreeterctl disable'
+
+Either shows from the next boot: greetd is not restarted, as that would end
+the sessions it started.
+
+`enable` writes a systemd drop-in,
+`/etc/systemd/system/greetd.service.d/stackgreeter.conf`, that starts greetd
+with StackGreeter's own config, `/etc/stackgreeter/greetd.toml`; greetd's
+`/etc/greetd/config.toml` is never changed. greetd runs StackGreeter inside
+labwc, with the labwc config in `/etc/greetd/labwc`: `enable` adds the files
+missing there (`rc.xml` and `menu.xml` keep labwc's key bindings and menus
+out; `environment` and `autostart` hold commented examples) and leaves the
+ones already there alone. Put monitor scaling in
+`/etc/greetd/labwc/autostart` and the keyboard layout, cursor theme or GPU in
+`/etc/greetd/labwc/environment`.
+
+Removing the package also removes the drop-in.
 
 ## Configuration
 

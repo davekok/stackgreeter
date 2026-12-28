@@ -18,3 +18,6 @@ Description: login screen for greetd
  labwc: one panel in the middle of the screen, over a wallpaper, with the
  user name, the password, a choice of session, and buttons to reboot, shut
  down and log in. It remembers the last user and session.
+ .
+ Installing it does not change the login screen: "stackgreeterctl enable"
+ makes it the login screen, "stackgreeterctl disable" goes back.

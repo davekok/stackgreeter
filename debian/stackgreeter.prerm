@@ -1,0 +1,12 @@
+#!/bin/sh
+# Removing stackgreeter while enabled: drop greetd's drop-in, or greetd would
+# start a greeter that is gone and leave no login screen.
+set -e
+if [ "$1" = remove ] && [ -e /etc/systemd/system/greetd.service.d/stackgreeter.conf ]; then
+    rm -f /etc/systemd/system/greetd.service.d/stackgreeter.conf
+    rmdir /etc/systemd/system/greetd.service.d 2>/dev/null || true
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload || true
+    fi
+fi
+#DEBHELPER#
