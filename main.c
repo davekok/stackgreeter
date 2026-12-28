@@ -30,7 +30,7 @@
 #define APP_ID      "nl.davekok.StackGreeter"
 #define FRAME_COLOR "#353535"  /* labwc theme's window.active.title.bg.color */
 #ifndef VERSION
-#define VERSION "0.1.0"        /* normally set by the Makefile */
+#define VERSION "0.1.1"        /* normally set by the Makefile */
 #endif
 #ifndef SYSCONFDIR
 #define SYSCONFDIR "/etc"
@@ -38,7 +38,7 @@
 #define CONFIG_FILE        SYSCONFDIR "/stackgreeter/stackgreeter.conf"
 #define DEFAULT_WALLPAPER  "/usr/share/images/desktop-base/default"
 #define DEFAULT_X11_PREFIX "startx /usr/bin/env"
-#define PANEL_WIDTH        280
+#define FIELD_WIDTH        240  /* the window grows around them */
 #define MAX_REPLY          65536
 
 /* ------------------------------------------------------------------ */
@@ -868,7 +868,15 @@ static const char *css =
     "  box-shadow: 0 4px 16px rgba(0,0,0,0.55); }"
     ".sg-titlebar { min-height: 29px; padding: 0 2px; }"
     ".sg-title { font-size: 9pt; font-weight: bold; color: #eeeeec; }"
-    ".sg-inset { background: #000000; border-radius: 8px; padding: 10px; }"
+    /* room around the fields: as wide as stackterm's tab bar (44px) at the
+     * sides, as high as its title bar (29px) above them, and more below for
+     * the message line. Sunk into the frame: black, with an inner shadow
+     * opaque at the edge and fading to black over 5px: a grey a little
+     * lighter than the frame along the bottom and right edges, the frame
+     * colour along the top and left. */
+    ".sg-inset { border-radius: 8px; padding: 29px 44px; background: #000000;"
+    "  box-shadow: inset -3px 0 4px -1px #4e4e4e, inset 0 -3px 4px -1px #4e4e4e,"
+    "  inset 0 0 5px 2px " FRAME_COLOR "; }"
     ".sg-buttons { padding: 8px 0 4px; }"
     ".sg-card entry, .sg-card passwordentry { color: #ffffff; background: #1e1e1e;"
     "  padding: 4px 8px; border-radius: 5px; min-height: 22px; box-shadow: none;"
@@ -1030,7 +1038,7 @@ static GtkWidget *build_panel(void)
 
     S.card = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     gtk_widget_add_css_class(S.card, "sg-card");
-    gtk_widget_set_size_request(S.card, PANEL_WIDTH, -1);
+    gtk_widget_set_size_request(S.user, FIELD_WIDTH, -1);
     gtk_widget_set_halign(S.card, GTK_ALIGN_CENTER);
     gtk_widget_set_valign(S.card, GTK_ALIGN_CENTER);
     gtk_box_append(GTK_BOX(S.card), title);

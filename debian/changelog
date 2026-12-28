@@ -1,3 +1,12 @@
+stackgreeter (0.1.1) trixie; urgency=medium
+
+  * More room around the fields, most of it below them for messages.
+  * The inset looks sunk into the frame: an inner shadow, the frame colour
+    along the top and left edges, a little lighter along the bottom and
+    right.
+
+ -- Dave Kok <email@davekok.nl>  Mon, 28 Dec 2026 11:50:04 +0100
+
 stackgreeter (0.1.0) trixie; urgency=medium
 
   * First release: a login screen for greetd, in place of ReGreet.
