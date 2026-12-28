@@ -1,0 +1,8 @@
+stackgreeter
+.idea/
+debian/.debhelper/
+debian/stackgreeter/
+debian/files
+debian/*.substvars
+debian/debhelper-build-stamp
+debian/*.debhelper.log

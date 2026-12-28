@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<!-- labwc config for the login screen (greetd + StackGreeter) only. -->
+<labwc_config>
+
+  <keyboard>
+    <numlock>on</numlock>
+    <!--
+      labwc loads its default keybinds (a terminal on Super+Enter, ...)
+      when none are defined. This placeholder keeps them out, so nothing
+      can be started from the login screen.
+    -->
+    <keybind key="W-F12"><action name="None" /></keybind>
+  </keyboard>
+
+  <mouse>
+    <!-- The same for mouse bindings: no root menu. -->
+    <context name="Root">
+      <mousebind button="Middle" action="Press"><action name="None" /></mousebind>
+    </context>
+  </mouse>
+
+</labwc_config>

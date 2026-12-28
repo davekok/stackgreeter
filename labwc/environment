@@ -1,0 +1,4 @@
+# Environment for labwc on the login screen, such as
+#   XKB_DEFAULT_LAYOUT=us
+#   XCURSOR_THEME=Adwaita
+#   WLR_DRM_DEVICES=/dev/dri/card1

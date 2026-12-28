@@ -1,0 +1,2 @@
+# Run before the login screen shows, such as monitor scaling:
+#   wlr-randr --output DP-1 --scale 1.5 &
