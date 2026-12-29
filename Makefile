@@ -3,7 +3,7 @@ PKGS       = gtk4-layer-shell-0 gtk4 gio-unix-2.0
 PREFIX     ?= /usr/local
 SYSCONFDIR ?= /etc
 DATADIR    ?= $(PREFIX)/share
-VERSION    = 0.1.1
+VERSION    = 0.1.2
 
 CFLAGS ?= -O2 -g
 CFLAGS += -Wall -Wextra -DVERSION=\"$(VERSION)\" -DSYSCONFDIR=\"$(SYSCONFDIR)\" \
@@ -12,7 +12,8 @@ LDLIBS += $(shell pkg-config --libs $(PKGS))
 
 all: stackgreeter stackgreeterctl.sh greetd.toml
 
-stackgreeter: main.c Makefile
+# libstacktheme is optional: stack-theme-client.h dlopen()s it at run time
+stackgreeter: main.c stack-theme-client.h stack-theme-defaults.h Makefile
 	$(CC) $(CPPFLAGS) $(CFLAGS) -o $@ $< $(LDFLAGS) $(LDLIBS)
 
 SUBST = sed -e 's|@BINDIR@|$(PREFIX)/bin|' -e 's|@DATADIR@|$(DATADIR)|' -e 's|@SYSCONFDIR@|$(SYSCONFDIR)|'

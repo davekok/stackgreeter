@@ -9,7 +9,7 @@ of [stacktask](https://github.com/davekok/stacktask),
 
 One small window in the middle of the first monitor, over a wallpaper that
 covers every monitor, built like stackterm's and stackfolder's: a frame in the
-labwc theme colour (`#353535`) with a title bar holding "Welcome" and the time
+labwc theme colour (`#353535`, or the Stack theme's, see below) with a title bar holding "Welcome" and the time
 (24-hour, HH:MM), a black inset with the user name, the password, the session
 and a line for messages, and below it, on the frame, a red shut down icon, a
 grey reboot icon and Log in, the default button. Pointing at an icon (or
@@ -31,6 +31,25 @@ Reboot and Shut down go to logind.
 When PAM asks more than the password (a one-time code, a new password), the
 question shows in the panel; type the answer in the password field and log
 in again.
+
+## Themes
+
+StackGreeter uses the Stack theme (`stack-theme`)
+when `libstacktheme` is installed; it is not needed to build or run it.
+Without it, the login screen looks as described above (Stack Dark) over the
+wallpaper of `stackgreeter.conf`.
+
+With it, the login screen can show the theme of the **remembered user** (the
+last one to log in here): its colours and its background (picture, mode and
+colour). Only that user's, and only when they allow it: in the theme dialog
+(StackTask's session card, Theme...), switch on **Show my theme on the login
+screen**. That lets greetd's user, `_greetd`, read `~/.stack/themes` and
+`~/.stack/backgrounds` and nothing else in the home folder (ACLs; switching
+it off removes them again). Their default theme is then read as untrusted:
+pictures only from their `~/.stack/backgrounds` or from `/usr/share`, and
+not larger than 32 MiB. If nobody is remembered, the switch is off, the
+home folder doesn't support ACLs or the theme can't be read, the login
+screen shows the greeter's own theme over the `stackgreeter.conf` wallpaper.
 
 ## Build
 
@@ -79,6 +98,7 @@ Removing the package also removes the drop-in.
     x11-prefix=startx /usr/bin/env
 
 - `wallpaper`: the picture, scaled to cover each monitor; empty for dark grey.
+  Not used while the remembered user's theme is shown (see Themes).
 - `session`: the session picked when nobody has logged in yet (desktop file
   name without `.desktop`).
 - `x11-prefix`: what X11 sessions are started through.

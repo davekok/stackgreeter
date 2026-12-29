@@ -12,7 +12,7 @@ Rules-Requires-Root: no
 Package: stackgreeter
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends}, greetd, labwc
-Recommends: desktop-base
+Recommends: desktop-base, stack-theme
 Description: login screen for greetd
  StackGreeter is a small GTK 4 login screen for greetd that runs inside
  labwc: one panel in the middle of the screen, over a wallpaper, with the

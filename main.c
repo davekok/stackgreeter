@@ -27,10 +27,11 @@
 #include <errno.h>
 #include <string.h>
 
+#include "stack-theme-client.h"
+
 #define APP_ID      "nl.davekok.StackGreeter"
-#define FRAME_COLOR "#353535"  /* labwc theme's window.active.title.bg.color */
 #ifndef VERSION
-#define VERSION "0.1.1"        /* normally set by the Makefile */
+#define VERSION "0.1.2"        /* normally set by the Makefile */
 #endif
 #ifndef SYSCONFDIR
 #define SYSCONFDIR "/etc"
@@ -65,6 +66,9 @@ static struct {
 
     GPtrArray  *sessions;  /* Session* */
     GdkTexture *texture;   /* the wallpaper, or NULL */
+    gboolean    themed;    /* the background is the remembered user's theme's: */
+    int         bg_mode;   /* ... its mode (stack_theme_client_bg_mode()) */
+    GdkRGBA     bg_color;  /* ... and colour */
 
     GtkWindow *main;       /* the surface with the panel */
     GPtrArray *others;     /* GtkWindow*: wallpaper only */
@@ -858,62 +862,65 @@ static gboolean on_key(GtkEventControllerKey *k, guint keyval, guint code,
 /* ------------------------------------------------------------------ */
 /* The surfaces                                                       */
 
+/* The colours and fonts are the Stack theme's (var(--st-...), see
+ * stack-theme-client.h): the greeter's own, or the remembered user's */
 static const char *css =
-    "window.sg-surface { background: #1e1e1e; }"
+    "window.sg-surface { background: var(--st-surface); }"
     /* a window like stackterm's and stackfolder's: a title bar on the frame,
      * the fields in a black inset with a 10px border, the buttons on a taller
      * strip of frame below it */
-    ".sg-card { background: " FRAME_COLOR "; padding: 0 10px 6px; border-radius: 8px;"
-    "  font-family: Sans; font-size: 10pt; color: #eeeeec;"
-    "  box-shadow: 0 4px 16px rgba(0,0,0,0.55); }"
+    ".sg-card { background: var(--st-frame); padding: 0 10px 6px; border-radius: 8px;"
+    "  font-family: var(--st-font-ui); font-size: var(--st-size-normal); color: var(--st-text);"
+    "  box-shadow: 0 4px 16px var(--st-shadow); }"
     ".sg-titlebar { min-height: 29px; padding: 0 2px; }"
-    ".sg-title { font-size: 9pt; font-weight: bold; color: #eeeeec; }"
+    ".sg-title { font-size: var(--st-size-label); font-weight: bold; color: var(--st-text); }"
     /* room around the fields: as wide as stackterm's tab bar (44px) at the
      * sides, as high as its title bar (29px) above them, and more below for
-     * the message line. Sunk into the frame: black, with an inner shadow
-     * opaque at the edge and fading to black over 5px: a grey a little
-     * lighter than the frame along the bottom and right edges, the frame
-     * colour along the top and left. */
-    ".sg-inset { border-radius: 8px; padding: 29px 44px; background: #000000;"
-    "  box-shadow: inset -3px 0 4px -1px #4e4e4e, inset 0 -3px 4px -1px #4e4e4e,"
-    "  inset 0 0 5px 2px " FRAME_COLOR "; }"
+     * the message line. Sunk into the frame: the base colour, with an inner
+     * shadow opaque at the edge and fading over 5px: a grey a little lighter
+     * than the frame along the bottom and right edges, the frame colour
+     * along the top and left. */
+    ".sg-inset { border-radius: 8px; padding: 29px 44px; background: var(--st-base);"
+    "  box-shadow: inset -3px 0 4px -1px var(--st-frame-hover), inset 0 -3px 4px -1px var(--st-frame-hover),"
+    "  inset 0 0 5px 2px var(--st-frame); }"
     ".sg-buttons { padding: 8px 0 4px; }"
-    ".sg-card entry, .sg-card passwordentry { color: #ffffff; background: #1e1e1e;"
+    ".sg-card entry, .sg-card passwordentry { color: var(--st-text-strong); background: var(--st-field);"
     "  padding: 4px 8px; border-radius: 5px; min-height: 22px; box-shadow: none;"
-    "  border: none; outline: none; caret-color: #ffffff; }"
+    "  border: none; outline: none; caret-color: var(--st-text-strong); }"
     ".sg-card entry:focus-within, .sg-card passwordentry:focus-within"
-    "  { box-shadow: inset 0 0 0 1px #2f6db0; }"
-    ".sg-card text placeholder { color: #7c7c7a; }"
-    ".sg-card text selection { background: #3d5a80; color: #ffffff; }"
-    ".sg-card dropdown > button { color: #eeeeec; background: #1e1e1e; padding: 4px 8px;"
+    "  { box-shadow: inset 0 0 0 1px var(--st-accent); }"
+    ".sg-card text placeholder { color: var(--st-text-faint); }"
+    ".sg-card text selection { background: var(--st-selection); color: var(--st-text-strong); }"
+    ".sg-card dropdown > button { color: var(--st-text); background: var(--st-field); padding: 4px 8px;"
     "  border-radius: 5px; min-height: 22px; box-shadow: none; border: none; outline: none; }"
-    ".sg-card dropdown > button:hover { background: #262626; }"
-    ".sg-card dropdown:focus-within > button { box-shadow: inset 0 0 0 1px #2f6db0; }"
+    ".sg-card dropdown > button:hover { background: var(--st-field-hover); }"
+    ".sg-card dropdown:focus-within > button { box-shadow: inset 0 0 0 1px var(--st-accent); }"
     ".sg-card button.sg-action { padding: 4px 12px; min-height: 0; border-radius: 5px;"
-    "  color: #eeeeec; background: #4a4a4a; box-shadow: none; border: none; outline: none; }"
-    ".sg-card button.sg-action:hover { background: #555555; }"
+    "  color: var(--st-text); background: var(--st-button); box-shadow: none; border: none; outline: none; }"
+    ".sg-card button.sg-action:hover { background: var(--st-button-hover); }"
     /* the icons on the frame, like the window buttons of stackterm */
     ".sg-card button.sg-icon { padding: 4px 6px; min-height: 0; min-width: 0; border-radius: 5px;"
-    "  color: #eeeeec; background: none; box-shadow: none; border: none; outline: none; }"
-    ".sg-card button.sg-icon:hover { background: #4c4c4c; }"
-    ".sg-card button.sg-icon:focus-visible { box-shadow: inset 0 0 0 1px #8ab4e8; }"
-    ".sg-card button.sg-reboot { color: #8a8a88; }"
-    ".sg-card button.sg-reboot:hover { color: #eeeeec; }"
-    ".sg-card button.sg-off { color: #f66151; }"
+    "  color: var(--st-text); background: none; box-shadow: none; border: none; outline: none; }"
+    ".sg-card button.sg-icon:hover { background: var(--st-frame-hover); }"
+    ".sg-card button.sg-icon:focus-visible { box-shadow: inset 0 0 0 1px var(--st-focus-ring); }"
+    ".sg-card button.sg-reboot { color: var(--st-text-muted); }"
+    ".sg-card button.sg-reboot:hover { color: var(--st-text); }"
+    ".sg-card button.sg-off { color: var(--st-danger-text); }"
+    /* no theme key for it yet: a lighter shut down red */
     ".sg-card button.sg-off:hover { color: #ff7b63; }"
-    ".sg-card button.sg-login { background: #2f6db0; color: #ffffff; }"
-    ".sg-card button.sg-login:hover { background: #3a7bc2; }"
-    ".sg-card button.sg-action:focus-visible { box-shadow: inset 0 0 0 1px #8ab4e8; }"
-    ".sg-card:disabled { color: #a8a8a6; }"
+    ".sg-card button.sg-login { background: var(--st-accent); color: var(--st-accent-text); }"
+    ".sg-card button.sg-login:hover { background: var(--st-accent-hover); }"
+    ".sg-card button.sg-action:focus-visible { box-shadow: inset 0 0 0 1px var(--st-focus-ring); }"
+    ".sg-card:disabled { color: var(--st-text-dim); }"
     ".sg-clock { font-feature-settings: \"tnum\"; }"
-    ".sg-message { color: #f66151; font-size: 9pt; padding: 0 2px; }"
-    ".sg-message.sg-info { color: #c8c8c6; }"
+    ".sg-message { color: var(--st-danger-text); font-size: var(--st-size-label); padding: 0 2px; }"
+    ".sg-message.sg-info { color: var(--st-text-body); }"
     /* the session list: our frame colour */
-    "popover > contents { background: " FRAME_COLOR "; color: #eeeeec; border-radius: 8px;"
-    "  padding: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.5); }"
+    "popover > contents { background: var(--st-frame); color: var(--st-text); border-radius: 8px;"
+    "  padding: 6px; box-shadow: 0 2px 8px var(--st-shadow); }"
     "popover listview, popover list { background: transparent; }"
     "popover row { border-radius: 5px; padding: 4px 10px; min-height: 0; }"
-    "popover row:hover, popover row:selected { background: #2f6db0; color: #ffffff; }";
+    "popover row:hover, popover row:selected { background: var(--st-accent); color: var(--st-accent-text); }";
 
 static void on_icon_enter(GtkEventController *c, gpointer name)
 {
@@ -1063,14 +1070,104 @@ static GtkWidget *build_panel(void)
     return S.card;
 }
 
+/* A user theme's background: the colour, and over it the picture (if any)
+ * placed by the theme's mode, as swaybg does on the desktop */
+enum { BG_FILL, BG_FIT, BG_CENTER, BG_TILE, BG_STRETCH, BG_SOLID };
+
+typedef GtkWidget SgBackdrop;
+typedef GtkWidgetClass SgBackdropClass;
+static GType sg_backdrop_get_type(void);
+G_DEFINE_TYPE(SgBackdrop, sg_backdrop, GTK_TYPE_WIDGET)
+
+static void sg_backdrop_snapshot(GtkWidget *w, GtkSnapshot *snap)
+{
+    float width = gtk_widget_get_width(w), height = gtk_widget_get_height(w);
+    graphene_rect_t all = GRAPHENE_RECT_INIT(0, 0, width, height);
+    gtk_snapshot_append_color(snap, &S.bg_color, &all);
+    if (!S.texture || S.bg_mode == BG_SOLID)
+        return;
+
+    float iw = gdk_texture_get_width(S.texture), ih = gdk_texture_get_height(S.texture);
+    /* center and tile: one image pixel per screen pixel */
+    double scale = 1;
+    GtkNative *native = gtk_widget_get_native(w);
+    GdkSurface *surface = native ? gtk_native_get_surface(native) : NULL;
+    if (surface)
+        scale = gdk_surface_get_scale(surface);
+    float f, pw, ph;
+    switch (S.bg_mode) {
+    case BG_TILE: {
+        graphene_rect_t tile = GRAPHENE_RECT_INIT(0, 0, iw / scale, ih / scale);
+        gtk_snapshot_push_repeat(snap, &all, &tile);
+        gtk_snapshot_append_texture(snap, S.texture, &tile);
+        gtk_snapshot_pop(snap);
+        return;
+    }
+    case BG_STRETCH:
+        pw = width, ph = height;
+        break;
+    case BG_CENTER:
+        pw = iw / scale, ph = ih / scale;
+        break;
+    case BG_FIT:
+        f = MIN(width / iw, height / ih);
+        pw = iw * f, ph = ih * f;
+        break;
+    default:  /* fill */
+        f = MAX(width / iw, height / ih);
+        pw = iw * f, ph = ih * f;
+        break;
+    }
+    gtk_snapshot_push_clip(snap, &all);
+    gtk_snapshot_append_texture(snap, S.texture,
+        &GRAPHENE_RECT_INIT((width - pw) / 2, (height - ph) / 2, pw, ph));
+    gtk_snapshot_pop(snap);
+}
+
+static void sg_backdrop_class_init(SgBackdropClass *c)
+{
+    c->snapshot = sg_backdrop_snapshot;
+}
+
+static void sg_backdrop_init(SgBackdrop *w)
+{
+    gtk_widget_set_hexpand(w, TRUE);
+    gtk_widget_set_vexpand(w, TRUE);
+}
+
 static GtkWidget *wallpaper(void)
 {
+    if (S.themed)
+        return g_object_new(sg_backdrop_get_type(), NULL);
     if (!S.texture)
         return gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
     GtkWidget *pic = gtk_picture_new_for_paintable(GDK_PAINTABLE(S.texture));
     gtk_picture_set_content_fit(GTK_PICTURE(pic), GTK_CONTENT_FIT_COVER);
     gtk_picture_set_can_shrink(GTK_PICTURE(pic), TRUE);
     return pic;
+}
+
+/* The background: the remembered user's theme's when it is shown, else
+ * the wallpaper of stackgreeter.conf */
+static void load_background(gboolean user_theme)
+{
+    GError *err = NULL;
+    g_clear_object(&S.texture);
+    S.themed = user_theme;
+    if (user_theme) {
+        StackThemeClientColor c = stack_theme_client_bg_color();
+        S.bg_color = (GdkRGBA){ c.r, c.g, c.b, c.a };
+        S.bg_mode = stack_theme_client_bg_mode();
+        const char *image = stack_theme_client_bg_image();  /* checked by the library */
+        if (image && S.bg_mode != BG_SOLID &&
+            !(S.texture = gdk_texture_new_from_filename(image, &err))) {
+            g_warning("background: %s", err->message);  /* the colour alone, then */
+            g_clear_error(&err);
+        }
+    } else if (*S.wallpaper && !(S.texture = gdk_texture_new_from_filename(S.wallpaper, &err))) {
+        g_warning("wallpaper: %s", err->message);
+        g_clear_error(&err);
+    }
 }
 
 static GtkWindow *surface_new(GdkMonitor *monitor, GtkWidget *panel)
@@ -1131,20 +1228,26 @@ static void on_activate(GtkApplication *app, gpointer data)
         gtk_window_present(S.main);
         return;
     }
-    /* the same look whoever runs it: dark, with Adwaita's symbolic icons */
-    g_object_set(gtk_settings_get_default(), "gtk-application-prefer-dark-theme", TRUE,
-                 "gtk-icon-theme-name", "Adwaita", NULL);
+    /* the same look whoever runs it: Adwaita's symbolic icons, and the
+     * Stack theme's colours, which also set GTK's light or dark; without
+     * the library, dark. Everything themed is in the CSS, which GTK keeps
+     * current by itself: no callback. */
+    g_object_set(gtk_settings_get_default(), "gtk-icon-theme-name", "Adwaita", NULL);
+    if (!stack_theme_client_init(NULL, NULL))
+        g_object_set(gtk_settings_get_default(), "gtk-application-prefer-dark-theme", TRUE, NULL);
+    /* the remembered user's theme, if they let the login screen read it */
+    char *last_user = NULL, *last_session = NULL;
+    load_state(&last_user, &last_session);
+    gboolean user_theme = last_user && stack_theme_client_use_user(last_user);
+    g_free(last_user);
+    g_free(last_session);
+    load_background(user_theme);
+
     GtkCssProvider *provider = gtk_css_provider_new();
     gtk_css_provider_load_from_string(provider, css);
     gtk_style_context_add_provider_for_display(gdk_display_get_default(),
         GTK_STYLE_PROVIDER(provider), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
     g_object_unref(provider);
-
-    GError *err = NULL;
-    if (*S.wallpaper && !(S.texture = gdk_texture_new_from_filename(S.wallpaper, &err))) {
-        g_warning("wallpaper: %s", err->message);
-        g_clear_error(&err);
-    }
 
     S.app = app;
     S.others = g_ptr_array_new();
