@@ -27,11 +27,11 @@
 #include <errno.h>
 #include <string.h>
 
-#include "stack-theme-client.h"
+#include <stack-ui.h>
 
 #define APP_ID      "nl.davekok.StackGreeter"
 #ifndef VERSION
-#define VERSION "0.1.2"        /* normally set by the Makefile */
+#define VERSION "0.1.3"        /* normally set by the Makefile */
 #endif
 #ifndef SYSCONFDIR
 #define SYSCONFDIR "/etc"
@@ -67,7 +67,7 @@ static struct {
     GPtrArray  *sessions;  /* Session* */
     GdkTexture *texture;   /* the wallpaper, or NULL */
     gboolean    themed;    /* the background is the remembered user's theme's: */
-    int         bg_mode;   /* ... its mode (stack_theme_client_bg_mode()) */
+    int         bg_mode;   /* ... its mode (stack_ui_theme_bg_mode()) */
     GdkRGBA     bg_color;  /* ... and colour */
 
     GtkWindow *main;       /* the surface with the panel */
@@ -863,7 +863,7 @@ static gboolean on_key(GtkEventControllerKey *k, guint keyval, guint code,
 /* The surfaces                                                       */
 
 /* The colours and fonts are the Stack theme's (var(--st-...), see
- * stack-theme-client.h): the greeter's own, or the remembered user's */
+ * stack-ui): the greeter's own, or the remembered user's */
 static const char *css =
     "window.sg-surface { background: var(--st-surface); }"
     /* a window like stackterm's and stackfolder's: a title bar on the frame,
@@ -1155,10 +1155,9 @@ static void load_background(gboolean user_theme)
     g_clear_object(&S.texture);
     S.themed = user_theme;
     if (user_theme) {
-        StackThemeClientColor c = stack_theme_client_bg_color();
-        S.bg_color = (GdkRGBA){ c.r, c.g, c.b, c.a };
-        S.bg_mode = stack_theme_client_bg_mode();
-        const char *image = stack_theme_client_bg_image();  /* checked by the library */
+        S.bg_color = stack_ui_theme_bg_rgba();
+        S.bg_mode = stack_ui_theme_bg_mode();
+        const char *image = stack_ui_theme_bg_image();  /* checked by the library */
         if (image && S.bg_mode != BG_SOLID &&
             !(S.texture = gdk_texture_new_from_filename(image, &err))) {
             g_warning("background: %s", err->message);  /* the colour alone, then */
@@ -1233,12 +1232,12 @@ static void on_activate(GtkApplication *app, gpointer data)
      * the library, dark. Everything themed is in the CSS, which GTK keeps
      * current by itself: no callback. */
     g_object_set(gtk_settings_get_default(), "gtk-icon-theme-name", "Adwaita", NULL);
-    if (!stack_theme_client_init(NULL, NULL))
+    if (!stack_ui_theme_init(NULL, NULL))
         g_object_set(gtk_settings_get_default(), "gtk-application-prefer-dark-theme", TRUE, NULL);
     /* the remembered user's theme, if they let the login screen read it */
     char *last_user = NULL, *last_session = NULL;
     load_state(&last_user, &last_session);
-    gboolean user_theme = last_user && stack_theme_client_use_user(last_user);
+    gboolean user_theme = last_user && stack_ui_theme_use_user(last_user);
     g_free(last_user);
     g_free(last_session);
     load_background(user_theme);

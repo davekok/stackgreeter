@@ -53,7 +53,7 @@ screen shows the greeter's own theme over the `stackgreeter.conf` wallpaper.
 
 ## Build
 
-    su -c 'apt install build-essential pkg-config libgtk-4-dev libgtk4-layer-shell-dev'
+    su -c 'apt install build-essential pkg-config stack-ui-dev libgtk-4-dev libgtk4-layer-shell-dev'
     make
     ./stackgreeter --demo   # try it: any password "logs in" by printing the
                             # session's command; Escape quits
