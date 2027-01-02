@@ -3,7 +3,7 @@ PKGS       = 'stackui >= 0.2.0' gtk4-layer-shell-0 gtk4 gio-unix-2.0
 PREFIX     ?= /usr/local
 SYSCONFDIR ?= /etc
 DATADIR    ?= $(PREFIX)/share
-VERSION    = 0.1.4
+VERSION    = 0.1.5
 
 CFLAGS ?= -O2 -g
 CFLAGS += -Wall -Wextra -DVERSION=\"$(VERSION)\" -DSYSCONFDIR=\"$(SYSCONFDIR)\" \

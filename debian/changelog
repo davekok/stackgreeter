@@ -1,3 +1,9 @@
+stackgreeter (0.1.5) trixie; urgency=medium
+
+  * Restore stackgreeterctl, which 0.1.4 shipped empty
+
+ -- Dave Kok <email@davekok.nl>  Sat, 02 Jan 2027 12:33:12 +0100
+
 stackgreeter (0.1.4) trixie; urgency=medium
 
   * Uses the shared stack-ui panel title bar

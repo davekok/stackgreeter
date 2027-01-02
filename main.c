@@ -31,7 +31,7 @@
 
 #define APP_ID      "nl.davekok.StackGreeter"
 #ifndef VERSION
-#define VERSION "0.1.4"        /* normally set by the Makefile */
+#define VERSION "0.1.5"        /* normally set by the Makefile */
 #endif
 #ifndef SYSCONFDIR
 #define SYSCONFDIR "/etc"
