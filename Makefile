@@ -1,9 +1,9 @@
 # gtk4-layer-shell must come before libwayland-client on the link line
-PKGS       = stackui gtk4-layer-shell-0 gtk4 gio-unix-2.0
+PKGS       = 'stackui >= 0.2.0' gtk4-layer-shell-0 gtk4 gio-unix-2.0
 PREFIX     ?= /usr/local
 SYSCONFDIR ?= /etc
 DATADIR    ?= $(PREFIX)/share
-VERSION    = 0.1.3
+VERSION    = 0.1.4
 
 CFLAGS ?= -O2 -g
 CFLAGS += -Wall -Wextra -DVERSION=\"$(VERSION)\" -DSYSCONFDIR=\"$(SYSCONFDIR)\" \

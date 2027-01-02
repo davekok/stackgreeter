@@ -31,7 +31,7 @@
 
 #define APP_ID      "nl.davekok.StackGreeter"
 #ifndef VERSION
-#define VERSION "0.1.3"        /* normally set by the Makefile */
+#define VERSION "0.1.4"        /* normally set by the Makefile */
 #endif
 #ifndef SYSCONFDIR
 #define SYSCONFDIR "/etc"
@@ -72,7 +72,7 @@ static struct {
 
     GtkWindow *main;       /* the surface with the panel */
     GPtrArray *others;     /* GtkWindow*: wallpaper only */
-    GtkWidget *card, *user, *pass, *session, *message, *login, *clock;
+    GtkWidget *card, *user, *pass, *session, *message, *login;
     gboolean   busy;
     char      *msg;        /* the message line: a message, or ... */
     gboolean   msg_error;
@@ -872,8 +872,6 @@ static const char *css =
     ".sg-card { background: var(--st-frame); padding: 0 10px 6px; border-radius: 8px;"
     "  font-family: var(--st-font-ui); font-size: var(--st-size-normal); color: var(--st-text);"
     "  box-shadow: 0 4px 16px var(--st-shadow); }"
-    ".sg-titlebar { min-height: 29px; padding: 0 2px; }"
-    ".sg-title { font-size: var(--st-size-label); font-weight: bold; color: var(--st-text); }"
     /* room around the fields: as wide as stackterm's tab bar (44px) at the
      * sides, as high as its title bar (29px) above them, and more below for
      * the message line. Sunk into the frame: the base colour, with an inner
@@ -912,7 +910,6 @@ static const char *css =
     ".sg-card button.sg-login:hover { background: var(--st-accent-hover); }"
     ".sg-card button.sg-action:focus-visible { box-shadow: inset 0 0 0 1px var(--st-focus-ring); }"
     ".sg-card:disabled { color: var(--st-text-dim); }"
-    ".sg-clock { font-feature-settings: \"tnum\"; }"
     ".sg-message { color: var(--st-danger-text); font-size: var(--st-size-label); padding: 0 2px; }"
     ".sg-message.sg-info { color: var(--st-text-body); }"
     /* the session list: our frame colour */
@@ -971,35 +968,9 @@ static GtkWidget *button(const char *label, const char *which)
     return b;
 }
 
-/* The clock: HH:MM, set again at the start of every minute */
-static gboolean clock_tick(gpointer data)
-{
-    (void)data;
-    GDateTime *now = g_date_time_new_now_local();
-    char *text = g_date_time_format(now, "%H:%M");
-    gtk_label_set_text(GTK_LABEL(S.clock), text);
-    g_free(text);
-    int ms = 60000 - (g_date_time_get_second(now) * 1000 +
-                      g_date_time_get_microsecond(now) / 1000);
-    g_date_time_unref(now);
-    g_timeout_add(ms + 50, clock_tick, NULL);
-    return G_SOURCE_REMOVE;
-}
-
 static GtkWidget *build_panel(void)
 {
-    GtkWidget *title = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-    gtk_widget_add_css_class(title, "sg-titlebar");
-    GtkWidget *welcome = gtk_label_new("Welcome");
-    gtk_widget_add_css_class(welcome, "sg-title");
-    gtk_label_set_xalign(GTK_LABEL(welcome), 0);
-    gtk_widget_set_hexpand(welcome, TRUE);
-    S.clock = gtk_label_new(NULL);
-    gtk_widget_add_css_class(S.clock, "sg-title");
-    gtk_widget_add_css_class(S.clock, "sg-clock");
-    gtk_box_append(GTK_BOX(title), welcome);
-    gtk_box_append(GTK_BOX(title), S.clock);
-    clock_tick(NULL);
+    GtkWidget *title = stack_ui_panel_titlebar_new("Welcome", TRUE);
 
     S.user = gtk_entry_new();
     gtk_entry_set_placeholder_text(GTK_ENTRY(S.user), "User name");
